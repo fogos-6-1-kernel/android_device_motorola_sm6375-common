@@ -617,3 +617,7 @@ subsystem mem_buf_vm
 /dev/esfp0                0664   system     system
 /dev/focaltech_fp         0660   system     system
 /dev/fpsensor             0660   system     system
+
+# Torch control
+/sys/devices/platform/soc/5c1b000.qcom,cci0/5c1b000.qcom,cci0:qcom,camera-flash@0 torch_brightness 0660 cameraserver camera
+/sys/devices/platform/soc/5c1b000.qcom,cci0/5c1b000.qcom,cci0:qcom,camera-flash@2 torch_brightness 0660 cameraserver camera
