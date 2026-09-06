@@ -1,2 +1,5 @@
 # Power
 type powerhal_vendor_data_file, file_type, data_file_type;
+
+# Torch
+type sysfs_torch, sysfs_type, fs_type;
