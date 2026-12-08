@@ -383,8 +383,12 @@ PRODUCT_PACKAGES += \
 # Inherit from vendor blobs
 $(call inherit-product, vendor/motorola/sm6375-common/sm6375-common-vendor.mk)
 
-# Kernel headers
-$(call soong_config_set_bool,qcom_kernel,use_prebuilt_headers,true)
+# Kernel modules metadata and UAPI headers (inline 6.1 source build)
+PRODUCT_COPY_FILES += \
+    kernel/motorola/sm6375-6.1/profiles/fogos/modules.blocklist:$(TARGET_COPY_OUT_VENDOR_DLKM)/lib/modules/modules.blocklist \
+    kernel/motorola/sm6375-6.1/profiles/fogos/modules.load.recovery:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/lib/modules/modules.load.recovery
+
+$(call soong_config_set_bool,qcom_kernel,use_prebuilt_headers,false)
 
 # Qualcomm platform
 PRODUCT_BOARD_PLATFORM := blair

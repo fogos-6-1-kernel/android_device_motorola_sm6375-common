@@ -28,15 +28,15 @@ BOARD_MKBOOTIMG_ARGS := --header_version $(BOARD_BOOT_HEADER_VERSION)
 BOARD_INCLUDE_DTB_IN_BOOTIMG := true
 TARGET_NEEDS_DTBOIMAGE := true
 TARGET_KERNEL_VERSION := 6.1
-KERNEL_PREBUILT_PATH ?= device/motorola/fogos-kernel/6.1
-TARGET_FORCE_PREBUILT_KERNEL := true
-TARGET_PREBUILT_KERNEL := $(KERNEL_PREBUILT_PATH)/Image
-TARGET_KERNEL_SOURCE := $(KERNEL_PREBUILT_PATH)/kernel-headers
-TARGET_KERNEL_CONFIG := fogos_prebuilt_defconfig
-TARGET_PREBUILT_KERNEL_HEADERS := $(KERNEL_PREBUILT_PATH)/kernel-uapi-headers.tar.gz
-TARGET_BOARD_KERNEL_HEADERS := $(KERNEL_PREBUILT_PATH)/kernel-headers
-BOARD_PREBUILT_DTBIMAGE_DIR := $(KERNEL_PREBUILT_PATH)/dtb
-BOARD_PREBUILT_DTBOIMAGE := $(KERNEL_PREBUILT_PATH)/dtbo.img
+TARGET_KERNEL_PROFILE ?= fogos
+TARGET_KERNEL_SOURCE := kernel/motorola/sm6375-6.1
+TARGET_KERNEL_CLANG_VERSION := r547379
+TARGET_KERNEL_CONFIG := gki_defconfig vendor/blair_GKI.config vendor/ext_config/moto-blair.config vendor/ext_config/moto-blair-$(TARGET_KERNEL_PROFILE).config
+MERGE_ALL_KERNEL_CONFIGS_AT_ONCE := true
+TARGET_KERNEL_EXT_MODULE_ROOT := $(TARGET_KERNEL_SOURCE)/techpack
+TARGET_KERNEL_EXT_MODULES := sedona_modules
+BOARD_CUSTOM_DTBIMG_MK := $(COMMON_PATH)/dtb.mk
+BOARD_CUSTOM_DTBOIMG_MK := $(COMMON_PATH)/dtbo.mk
 # The bootloader rewrites the serial console arguments to null itself, but
 # fails to boot when they are absent; keep them as on stock.
 BOARD_KERNEL_CMDLINE := \
@@ -51,12 +51,9 @@ BOARD_KERNEL_CMDLINE := \
     androidboot.selinux=enforcing \
     log_buf_len=2M \
     pstore.compress=none
-BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD := $(strip $(shell cat $(KERNEL_PREBUILT_PATH)/modules.load.recovery))
-BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD := $(BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD)
-BOARD_VENDOR_RAMDISK_KERNEL_MODULES := $(addprefix $(KERNEL_PREBUILT_PATH)/modules/,$(BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD))
-BOARD_VENDOR_KERNEL_MODULES := $(wildcard $(KERNEL_PREBUILT_PATH)/vendor_modules/*.ko)
-BOARD_VENDOR_KERNEL_MODULES_LOAD := $(strip $(shell cat $(KERNEL_PREBUILT_PATH)/modules.load.vendor))
-BOARD_VENDOR_KERNEL_MODULES_BLOCKLIST_FILE := $(KERNEL_PREBUILT_PATH)/modules.blocklist
+BOOT_KERNEL_MODULES := $(strip $(shell cat $(TARGET_KERNEL_SOURCE)/profiles/$(TARGET_KERNEL_PROFILE)/modules.load.recovery))
+BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD := $(BOOT_KERNEL_MODULES)
+BOARD_VENDOR_KERNEL_MODULES_LOAD := $(strip $(shell cat $(TARGET_KERNEL_SOURCE)/profiles/$(TARGET_KERNEL_PROFILE)/modules.load.vendor))
 BOARD_DO_NOT_STRIP_VENDOR_MODULES := true
 
 # Platform
@@ -107,7 +104,7 @@ DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE += \
 DEVICE_MATRIX_FILE := hardware/qcom-caf/common/compatibility_matrix.xml
 DEVICE_MANIFEST_FILE += $(COMMON_PATH)/manifest.xml
 
-# The prebuilt kernel ships msm_video; expose the Qualcomm hardware Codec2 store.
+# The 6.1 kernel ships msm_video; expose the Qualcomm hardware Codec2 store.
 SM6375_HW_VIDEO ?= true
 ifeq ($(SM6375_HW_VIDEO),true)
 DEVICE_MANIFEST_FILE += $(COMMON_PATH)/manifest_c2_video.xml
