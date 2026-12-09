@@ -31,6 +31,7 @@ TARGET_KERNEL_VERSION := 6.1
 TARGET_KERNEL_PROFILE ?= fogos
 TARGET_KERNEL_SOURCE := kernel/motorola/sm6375-6.1
 TARGET_KERNEL_CLANG_VERSION := r547379
+KERNEL_LTO := thin
 TARGET_KERNEL_CONFIG := gki_defconfig vendor/blair_GKI.config vendor/ext_config/moto-blair.config vendor/ext_config/moto-blair-$(TARGET_KERNEL_PROFILE).config
 MERGE_ALL_KERNEL_CONFIGS_AT_ONCE := true
 TARGET_KERNEL_EXT_MODULE_ROOT := $(TARGET_KERNEL_SOURCE)/techpack
