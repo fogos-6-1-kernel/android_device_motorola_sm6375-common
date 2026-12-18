@@ -1,5 +1,5 @@
 audio.deep_buffer.media=true
-audio.offload.disable=false
+audio.offload.disable=true
 audio.offload.gapless.enabled=false
 audio.offload.min.duration.secs=60
 audio.offload.video=false
