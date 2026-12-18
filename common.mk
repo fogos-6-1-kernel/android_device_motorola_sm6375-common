@@ -193,8 +193,10 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/sec_config:$(TARGET_COPY_OUT_VENDOR)/etc/sec_config
 
 # Lineage Health
+ifneq ($(wildcard hardware/lineage/interfaces/health/Android.bp hardware/clover/interfaces/health/Android.bp),)
 PRODUCT_PACKAGES += \
     vendor.lineage.health-service.default
+endif
 
 $(call soong_config_set,lineage_health,charging_control_charging_path,/sys/module/qpnp_adaptive_charge/parameters/charging_enabled)
 
