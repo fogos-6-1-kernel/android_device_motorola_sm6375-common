@@ -40,7 +40,7 @@ BOARD_CUSTOM_DTBIMG_MK := $(COMMON_PATH)/dtb.mk
 BOARD_CUSTOM_DTBOIMG_MK := $(COMMON_PATH)/dtbo.mk
 # The bootloader rewrites the serial console arguments to null itself, but
 # fails to boot when they are absent; keep them as on stock.
-BOARD_KERNEL_CMDLINE := \
+BOARD_KERNEL_CMDLINE ?= \
     androidboot.console=ttyMSM0 \
     androidboot.serialconsole=0 \
     androidboot.hardware=qcom \
@@ -78,6 +78,8 @@ AB_OTA_PARTITIONS += \
     vendor_boot \
     vendor_dlkm
 
+SM6375_AUDIO_LEGACY_APR ?= true
+ifeq ($(SM6375_AUDIO_LEGACY_APR),true)
 # Audio: legacy APR/Q6 stack with the stock ADSP
 AUDIO_FEATURE_ENABLED_GEF_SUPPORT := true
 AUDIO_FEATURE_ENABLED_INSTANCE_ID := true
@@ -85,6 +87,7 @@ AUDIO_FEATURE_ENABLED_INSTANCE_ID := true
 # and HAL 7.1.
 AUDIO_FEATURE_ENABLED_GKI := true
 AUDIO_FEATURE_ENABLED_HAL_V7 := true
+endif
 
 # Display
 TARGET_USES_COLOR_METADATA := true
@@ -97,36 +100,35 @@ TARGET_ENABLE_MEDIADRM_64 := true
 # Filesystem
 TARGET_FS_CONFIG_GEN := $(COMMON_PATH)/config.fs
 
-# HIDL
+# VINTF
+SM6375_LEGACY_VENDOR_STACK ?= true
 DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE += \
     $(COMMON_PATH)/compatibility_matrix.xml \
     hardware/qcom-caf/common/vendor_framework_compatibility_matrix.xml
 DEVICE_MATRIX_FILE := hardware/qcom-caf/common/compatibility_matrix.xml
-DEVICE_MANIFEST_FILE += $(COMMON_PATH)/manifest.xml
+SM6375_DEVICE_MANIFEST_FILE ?= $(COMMON_PATH)/manifest.xml
 
-# The 6.1 kernel ships msm_video; expose the Qualcomm hardware Codec2 store.
-SM6375_HW_VIDEO ?= true
-ifeq ($(SM6375_HW_VIDEO),true)
-DEVICE_MANIFEST_FILE += $(COMMON_PATH)/manifest_c2_video.xml
+ifeq ($(SM6375_LEGACY_VENDOR_STACK),true)
+DEVICE_MANIFEST_FILE += $(SM6375_DEVICE_MANIFEST_FILE)
 endif
+DEVICE_MANIFEST_FILE += $(COMMON_PATH)/manifest_c2_video.xml
 
 # Metadata
 BOARD_USES_METADATA_PARTITION := true
 
 # Partitions
 -include vendor/lineage/config/BoardConfigReservedSize.mk
--include vendor/halcyon/config/BoardConfigReservedSize.mk
 BOARD_BOOTIMAGE_PARTITION_SIZE := 100663296
 BOARD_DTBOIMG_PARTITION_SIZE := 25165824
 BOARD_VENDOR_BOOTIMAGE_PARTITION_SIZE := 100663296
 BOARD_BUILD_VENDOR_RAMDISK_IMAGE := true
 BOARD_USES_VENDOR_DLKMIMAGE := true
-BOARD_VENDOR_DLKMIMAGE_FILE_SYSTEM_TYPE := erofs
+BOARD_VENDOR_DLKMIMAGE_FILE_SYSTEM_TYPE ?= erofs
 BOARD_PRODUCTIMAGE_FILE_SYSTEM_TYPE := ext4
 BOARD_SYSTEM_EXTIMAGE_FILE_SYSTEM_TYPE := ext4
 BOARD_SYSTEMIMAGE_FILE_SYSTEM_TYPE := ext4
 BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE := ext4
-BOARD_MOT_DP_GROUP_PARTITION_LIST := product system system_ext vendor vendor_dlkm
+BOARD_MOT_DP_GROUP_PARTITION_LIST ?= product system system_ext vendor vendor_dlkm
 BOARD_SUPER_PARTITION_GROUPS := mot_dp_group
 BOARD_FLASH_BLOCK_SIZE := 131072 # (BOARD_KERNEL_PAGESIZE * 32)
 BOARD_EROFS_COMPRESSOR := lz4
@@ -142,17 +144,25 @@ TARGET_ODM_PROP += $(COMMON_PATH)/odm.prop
 TARGET_PRODUCT_PROP += $(COMMON_PATH)/product.prop
 TARGET_SYSTEM_EXT_PROP += $(COMMON_PATH)/system_ext.prop
 TARGET_VENDOR_PROP += $(COMMON_PATH)/vendor.prop
+ifeq ($(SM6375_AUDIO_LEGACY_APR),true)
+TARGET_VENDOR_PROP += $(COMMON_PATH)/audio_legacy_vendor.prop
+endif
+
+ifeq ($(SM6375_LEGACY_VENDOR_STACK),true)
+TARGET_VENDOR_PROP += $(COMMON_PATH)/legacy_vendor.prop
+TARGET_SYSTEM_PROP += $(COMMON_PATH)/legacy_system.prop
+endif
 
 # Recovery
 BOARD_USES_RECOVERY_AS_BOOT := false
-BOARD_INCLUDE_RECOVERY_RAMDISK_IN_VENDOR_BOOT := true
+BOARD_INCLUDE_RECOVERY_RAMDISK_IN_VENDOR_BOOT ?= true
 BOARD_MOVE_GSI_AVB_KEYS_TO_VENDOR_BOOT := true
-BOARD_MOVE_RECOVERY_RESOURCES_TO_VENDOR_BOOT := true
+BOARD_MOVE_RECOVERY_RESOURCES_TO_VENDOR_BOOT ?= true
 TARGET_NO_RECOVERY := false
-BOARD_EXCLUDE_KERNEL_FROM_RECOVERY_IMAGE := false
+BOARD_EXCLUDE_KERNEL_FROM_RECOVERY_IMAGE ?= false
 TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
 TARGET_USERIMAGES_USE_F2FS := true
-TARGET_RECOVERY_FSTAB := $(COMMON_PATH)/rootdir/etc/fstab.qcom
+TARGET_RECOVERY_FSTAB ?= $(COMMON_PATH)/rootdir/etc/fstab.qcom
 
 # RIL
 ENABLE_VENDOR_RIL_SERVICE := true
@@ -161,6 +171,13 @@ ENABLE_VENDOR_RIL_SERVICE := true
 include device/qcom/sepolicy_vndr/SEPolicy.mk
 include hardware/motorola/sepolicy/qti/SEPolicy.mk
 BOARD_VENDOR_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy/vendor
+ifneq ($(wildcard device/lineage/sepolicy/common/sepolicy.mk),)
+BOARD_VENDOR_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy/lineage/vendor
+endif
+ifeq ($(TARGET_DEVICE),malmo)
+BOARD_VENDOR_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy/malmo/vendor
+SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy/malmo/private
+endif
 
 # Verified Boot
 BOARD_AVB_ENABLE := true
@@ -207,7 +224,9 @@ WPA_SUPPLICANT_VERSION := VER_0_8_X
 # inherit from the proprietary version
 include vendor/motorola/sm6375-common/BoardConfigVendor.mk
 
+ifeq ($(SM6375_LEGACY_VENDOR_STACK),true)
 DEVICE_MANIFEST_FILE += $(COMMON_PATH)/manifest_radio.xml
 $(call soong_config_set,rmnetctl,old_rmnet_data,true)
+endif
 
 TARGET_SYSTEM_PROP += $(COMMON_PATH)/system.prop

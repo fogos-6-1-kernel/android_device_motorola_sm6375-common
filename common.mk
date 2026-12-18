@@ -3,6 +3,9 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
+SM6375_LEGACY_VENDOR_STACK ?= true
+$(call soong_config_set,sm6375_common,legacy_vendor_stack,$(SM6375_LEGACY_VENDOR_STACK))
+
 # Partitions
 PRODUCT_PACKAGES += \
     vendor_bt_firmware_mountpoint \
@@ -38,7 +41,10 @@ PRODUCT_PACKAGES += \
     WifiResTarget
 
 # A/B
+MOTOROLA_USES_VIRTUAL_AB ?= true
+ifeq ($(MOTOROLA_USES_VIRTUAL_AB),true)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota/launch_with_vendor_ramdisk.mk)
+endif
 
 AB_OTA_POSTINSTALL_CONFIG += \
     RUN_POSTINSTALL_system=true \
@@ -65,12 +71,6 @@ $(call inherit-product, hardware/dolby/dolby.mk)
 
 $(call soong_config_set,android_hardware_audio,run_64bit,true)
 
-# Shared legacy APR/Q6 primary HAL for the stock ADSP.
-PRODUCT_PACKAGES += \
-    audio.primary.sm6375
-PRODUCT_VENDOR_PROPERTIES += ro.hardware.audio.primary=sm6375
-PRODUCT_SOONG_NAMESPACES += hardware/qcom-caf/fogos-legacy-audio
-
 PRODUCT_PACKAGES += \
     android.hardware.audio@7.1-impl \
     android.hardware.audio.effect@7.0-impl \
@@ -80,14 +80,25 @@ PRODUCT_PACKAGES += \
     audio.bluetooth.default \
     audio.r_submix.default \
     audio.usb.default \
-    liba2dpoffload \
     libbatterylistener \
+    libqcomvoiceprocessing
+
+SM6375_AUDIO_LEGACY_APR ?= true
+$(call soong_config_set,sm6375_common,audio_legacy_apr,$(SM6375_AUDIO_LEGACY_APR))
+ifeq ($(SM6375_AUDIO_LEGACY_APR),true)
+# Shared legacy APR/Q6 primary HAL for the stock ADSP.
+PRODUCT_PACKAGES += \
+    audio.primary.sm6375
+PRODUCT_VENDOR_PROPERTIES += ro.hardware.audio.primary=sm6375
+PRODUCT_SOONG_NAMESPACES += hardware/qcom-caf/fogos-legacy-audio
+
+PRODUCT_PACKAGES += \
+    liba2dpoffload \
     libcirrusspkrprot \
     libcomprcapture \
     libexthwplugin \
     libhdmiedid \
     libhfp \
-    libqcomvoiceprocessing \
     libsndmonitor \
     libspkrprot
 
@@ -95,14 +106,17 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/audio/audio_effects.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio/sku_blair/audio_effects.xml \
     $(LOCAL_PATH)/audio/audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_configuration.xml \
     $(LOCAL_PATH)/audio/audio_policy_configuration_offload_disabled.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_configuration_a2dp_offload_disabled.xml \
-    frameworks/av/services/audiopolicy/config/usb_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/usb_audio_policy_configuration.xml \
-    frameworks/av/services/audiopolicy/config/bluetooth_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/bluetooth_audio_policy_configuration.xml \
     frameworks/av/services/audiopolicy/config/audio_policy_volumes.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_volumes.xml \
     frameworks/av/services/audiopolicy/config/default_volume_tables.xml:$(TARGET_COPY_OUT_VENDOR)/etc/default_volume_tables.xml \
     frameworks/av/services/audiopolicy/config/r_submix_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/r_submix_audio_policy_configuration.xml
+endif
+
+PRODUCT_COPY_FILES += \
+    frameworks/av/services/audiopolicy/config/usb_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/usb_audio_policy_configuration.xml \
+    frameworks/av/services/audiopolicy/config/bluetooth_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/bluetooth_audio_policy_configuration.xml
 
 # Board API level
-BOARD_SHIPPING_API_LEVEL := 30
+BOARD_SHIPPING_API_LEVEL ?= 30
 
 # Boot control
 PRODUCT_PACKAGES += \
@@ -110,9 +124,12 @@ PRODUCT_PACKAGES += \
     android.hardware.boot-service.qti.recovery
 
 # Camera
+SM6375_CAMERA_LEGACY_HIDL ?= true
+ifeq ($(SM6375_CAMERA_LEGACY_HIDL),true)
 PRODUCT_PACKAGES += \
     android.hardware.camera.provider@2.4-impl \
     android.hardware.camera.provider@2.4-service_64
+endif
 
 # Device ID attestation
 PRODUCT_COPY_FILES += \
@@ -148,21 +165,22 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     init.mmi.hw.sh
 
-PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/rootdir/etc/fstab.qcom:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/first_stage_ramdisk/fstab.qcom
+SM6375_FSTAB_FILE ?= $(LOCAL_PATH)/rootdir/etc/fstab.qcom
 
 PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/rootdir/etc/fstab.qcom:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.qcom \
+    $(SM6375_FSTAB_FILE):$(TARGET_COPY_OUT_VENDOR_RAMDISK)/first_stage_ramdisk/fstab.qcom
+
+PRODUCT_COPY_FILES += \
+    $(SM6375_FSTAB_FILE):$(TARGET_COPY_OUT_VENDOR)/etc/fstab.qcom \
     $(LOCAL_PATH)/rootdir/etc/fstab.qcom.zram:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.qcom.zram \
     $(LOCAL_PATH)/rootdir/etc/ueventd.rc:$(TARGET_COPY_OUT_VENDOR)/etc/ueventd.rc
 
 $(foreach f,$(wildcard $(LOCAL_PATH)/rootdir/etc/init/hw/*.rc),\
         $(eval PRODUCT_COPY_FILES += $(f):$(TARGET_COPY_OUT_VENDOR)/etc/init/hw/$(notdir $f)))
-$(foreach f,$(wildcard $(LOCAL_PATH)/rootdir/etc/init/*.rc),\
-        $(eval PRODUCT_COPY_FILES += $(f):$(TARGET_COPY_OUT_VENDOR)/etc/init/$(notdir $f)))
 
+SM6375_RECOVERY_INIT ?= $(LOCAL_PATH)/recovery/root/init.recovery.qcom.rc
 PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/recovery/root/init.recovery.qcom.rc:recovery/root/init.recovery.qcom.rc
+    $(SM6375_RECOVERY_INIT):recovery/root/init.recovery.qcom.rc
 
 # IPACM
 PRODUCT_PACKAGES += \
@@ -175,21 +193,18 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/sec_config:$(TARGET_COPY_OUT_VENDOR)/etc/sec_config
 
 # Lineage Health
+ifneq ($(wildcard hardware/lineage/interfaces/health/Android.bp hardware/clover/interfaces/health/Android.bp),)
 PRODUCT_PACKAGES += \
     vendor.lineage.health-service.default
+endif
 
 $(call soong_config_set,lineage_health,charging_control_charging_path,/sys/module/qpnp_adaptive_charge/parameters/charging_enabled)
 
 # Media
-SM6375_HW_VIDEO ?= true
-PRODUCT_VENDOR_PROPERTIES += ro.vendor.sm6375.hw_video=$(SM6375_HW_VIDEO)
-
-# The legacy-vidc Codec2 imports graphic buffers through IMapper 3.0
-ifeq ($(SM6375_HW_VIDEO),true)
 PRODUCT_PACKAGES += \
-    android.hardware.graphics.mapper@3.0-impl-sm6375 \
-    libqcodec2_shim
-endif
+    libcodec2_shim
+
+$(call soong_config_set,qtidisplay,venus_nv12_128,true)
 
 $(call soong_config_set_bool,stagefright,target_disable_thumbnail_block_model,true)
 
@@ -202,6 +217,11 @@ PRODUCT_COPY_FILES += \
     hardware/qcom-caf/sm6375-6.1/display/config/snapdragon_color_libs_config.xml:$(TARGET_COPY_OUT_VENDOR)/etc/snapdragon_color_libs_config.xml
 
 # NFC (Samsung sec_nfc). Device trees mask it on SKUs without a controller.
+SM6375_USES_SEC_NFC ?= true
+ifeq ($(SM6375_USES_SEC_NFC),true)
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/rootdir/etc/init/init.nfc.sec.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.nfc.sec.rc
+
 PRODUCT_PACKAGES += \
     android.hardware.nfc-service.sec \
     com.android.nfc_extras \
@@ -213,6 +233,7 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.nfc.uicc.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.nfc.uicc.xml \
     frameworks/native/data/etc/android.hardware.nfc.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.nfc.xml \
     frameworks/native/data/etc/com.nxp.mifare.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/com.nxp.mifare.xml
+endif
 
 # Moto hardware
 PRODUCT_PACKAGES += \
@@ -264,14 +285,18 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.sensor.stepdetector.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.stepdetector.xml
 
 PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/configs/product_privapp-permissions-hotword.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/permissions/privapp-permissions-hotword.xml \
-    $(LOCAL_PATH)/configs/permissions/telephony_system-ext_privapp-permissions-qti.xml:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/permissions/telephony_system-ext_privapp-permissions-qti.xml
+    $(LOCAL_PATH)/configs/product_privapp-permissions-hotword.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/permissions/privapp-permissions-hotword.xml
 
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/hotword-hiddenapi-package-whitelist.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/sysconfig/hotword-hiddenapi-package-whitelist.xml
 
+ifeq ($(SM6375_LEGACY_VENDOR_STACK),true)
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/permissions/telephony_system-ext_privapp-permissions-qti.xml:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/permissions/telephony_system-ext_privapp-permissions-qti.xml
+
 PRODUCT_PACKAGES += \
     android.hardware.hardware_keystore.km41.xml
+endif
 
 # Power
 PRODUCT_PACKAGES += \
@@ -327,8 +352,10 @@ PRODUCT_PACKAGES += \
     qti_telephony_utils_prd.xml \
     telephony-ext
 
+ifeq ($(SM6375_LEGACY_VENDOR_STACK),true)
 PRODUCT_PACKAGES += \
     qcrilNrDb_vendor
+endif
 
 PRODUCT_BOOT_JARS += \
     telephony-ext
